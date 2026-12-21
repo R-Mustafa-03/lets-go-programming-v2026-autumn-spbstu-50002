@@ -1,14 +1,16 @@
-package currency
+package currency_test
 
 import (
 	"encoding/xml"
 	"testing"
+
+	"github.com/r-mustafa-03/task-3/internal/currency"
 )
 
 func TestCurrencyValueUnmarshalText(t *testing.T) {
 	t.Parallel()
 
-	var value CurrencyValue
+	var value currency.CurrencyValue
 	if err := value.UnmarshalText([]byte(" 90,5432 ")); err != nil {
 		t.Fatalf("UnmarshalText() error = %v", err)
 	}
@@ -21,7 +23,7 @@ func TestCurrencyValueUnmarshalText(t *testing.T) {
 func TestCurrencyValueUnmarshalTextRejectsInvalidValue(t *testing.T) {
 	t.Parallel()
 
-	var value CurrencyValue
+	var value currency.CurrencyValue
 	if err := value.UnmarshalText([]byte("not-a-number")); err == nil {
 		t.Fatal("UnmarshalText() error = nil, want parsing error")
 	}
@@ -33,13 +35,12 @@ func TestXMLRateUnmarshalRejectsInvalidValue(t *testing.T) {
 	tests := []string{"invalid", "", "0", "-1", "NaN", "+Inf"}
 
 	for _, valueText := range tests {
-		valueText := valueText
 		t.Run(valueText, func(t *testing.T) {
 			t.Parallel()
 
 			data := `<Valute><NumCode>840</NumCode><CharCode>USD</CharCode><Value>` +
 				valueText + `</Value></Valute>`
-			var rate XMLRate
+			var rate currency.XMLRate
 
 			if err := xml.Unmarshal([]byte(data), &rate); err == nil {
 				t.Fatal("xml.Unmarshal() error = nil, want parsing error")

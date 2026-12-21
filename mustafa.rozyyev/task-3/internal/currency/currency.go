@@ -1,10 +1,18 @@
 package currency
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"strconv"
 	"strings"
+)
+
+var (
+	errEmptyCurrencyValue   = errors.New("currency value is empty")
+	errInvalidCurrencyValue = errors.New(
+		"currency value must be a positive finite number",
+	)
 )
 
 type CurrencyValue float64
@@ -12,15 +20,16 @@ type CurrencyValue float64
 func (value *CurrencyValue) UnmarshalText(text []byte) error {
 	valueText := strings.ReplaceAll(strings.TrimSpace(string(text)), ",", ".")
 	if valueText == "" {
-		return fmt.Errorf("currency value is empty")
+		return errEmptyCurrencyValue
 	}
 
 	parsed, err := strconv.ParseFloat(valueText, 64)
 	if err != nil {
-		return err
+		return fmt.Errorf("parse currency value: %w", err)
 	}
+
 	if parsed <= 0 || math.IsInf(parsed, 0) || math.IsNaN(parsed) {
-		return fmt.Errorf("currency value must be a positive finite number")
+		return errInvalidCurrencyValue
 	}
 
 	*value = CurrencyValue(parsed)
@@ -46,8 +55,9 @@ func Convert(source []XMLRate) ([]Rate, error) {
 	for _, item := range source {
 		charCode := strings.TrimSpace(item.CharCode)
 		value := float64(item.Value)
+
 		if value <= 0 || math.IsInf(value, 0) || math.IsNaN(value) {
-			return nil, fmt.Errorf("invalid currency value for %s", charCode)
+			return nil, fmt.Errorf("invalid currency value for %s: %w", charCode, errInvalidCurrencyValue)
 		}
 
 		rates = append(rates, Rate{
