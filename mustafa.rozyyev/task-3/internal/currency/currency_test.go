@@ -2,7 +2,6 @@ package currency
 
 import (
 	"encoding/xml"
-	"strings"
 	"testing"
 )
 
@@ -31,14 +30,20 @@ func TestCurrencyValueUnmarshalTextRejectsInvalidValue(t *testing.T) {
 func TestXMLRateUnmarshalRejectsInvalidValue(t *testing.T) {
 	t.Parallel()
 
-	data := `<Valute><NumCode>840</NumCode><CharCode>USD</CharCode><Value>invalid</Value></Valute>`
-	var rate XMLRate
+	tests := []string{"invalid", "", "0", "-1", "NaN", "+Inf"}
 
-	err := xml.Unmarshal([]byte(data), &rate)
-	if err == nil {
-		t.Fatal("xml.Unmarshal() error = nil, want parsing error")
-	}
-	if !strings.Contains(err.Error(), "invalid syntax") {
-		t.Fatalf("xml.Unmarshal() error = %v, want parsing error", err)
+	for _, valueText := range tests {
+		valueText := valueText
+		t.Run(valueText, func(t *testing.T) {
+			t.Parallel()
+
+			data := `<Valute><NumCode>840</NumCode><CharCode>USD</CharCode><Value>` +
+				valueText + `</Value></Valute>`
+			var rate XMLRate
+
+			if err := xml.Unmarshal([]byte(data), &rate); err == nil {
+				t.Fatal("xml.Unmarshal() error = nil, want parsing error")
+			}
+		})
 	}
 }
