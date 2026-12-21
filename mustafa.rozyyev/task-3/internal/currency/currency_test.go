@@ -40,6 +40,7 @@ func TestXMLRateUnmarshalRejectsInvalidValue(t *testing.T) {
 
 			data := `<Valute><NumCode>840</NumCode><CharCode>USD</CharCode><Value>` +
 				valueText + `</Value></Valute>`
+
 			var rate currency.XMLRate
 
 			if err := xml.Unmarshal([]byte(data), &rate); err == nil {
