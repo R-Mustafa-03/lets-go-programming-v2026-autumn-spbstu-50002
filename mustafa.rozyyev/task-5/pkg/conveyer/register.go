@@ -10,9 +10,11 @@ func (p *Pipeline) RegisterDecorator(
 	inputChannel := p.channel(input)
 	outputChannel := p.channel(output)
 
+	p.lifecycleMu.Lock()
 	p.handlers = append(p.handlers, func(ctx context.Context) error {
 		return handlerFunc(ctx, inputChannel, outputChannel)
 	})
+	p.lifecycleMu.Unlock()
 }
 
 func (p *Pipeline) RegisterMultiplexer(
@@ -28,9 +30,11 @@ func (p *Pipeline) RegisterMultiplexer(
 
 	outputChannel := p.channel(output)
 
+	p.lifecycleMu.Lock()
 	p.handlers = append(p.handlers, func(ctx context.Context) error {
 		return handlerFunc(ctx, inputChannels, outputChannel)
 	})
+	p.lifecycleMu.Unlock()
 }
 
 func (p *Pipeline) RegisterSeparator(
@@ -45,7 +49,9 @@ func (p *Pipeline) RegisterSeparator(
 		outputChannels = append(outputChannels, p.channel(name))
 	}
 
+	p.lifecycleMu.Lock()
 	p.handlers = append(p.handlers, func(ctx context.Context) error {
 		return handlerFunc(ctx, inputChannel, outputChannels)
 	})
+	p.lifecycleMu.Unlock()
 }

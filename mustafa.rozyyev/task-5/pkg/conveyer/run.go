@@ -6,16 +6,9 @@ import (
 )
 
 func (p *Pipeline) Run(ctx context.Context) error {
-	p.runningMu.Lock()
-
-	if p.running {
-		p.runningMu.Unlock()
-
+	if !p.beginRun() {
 		return errAlreadyStarted
 	}
-
-	p.running = true
-	p.runningMu.Unlock()
 
 	runCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -27,44 +20,76 @@ func (p *Pipeline) Run(ctx context.Context) error {
 	handlers := append([]handler(nil), p.handlers...)
 	p.lifecycleMu.RUnlock()
 
+	p.startHandlers(runCtx, handlers, failures, &waitGroup)
+	result := p.awaitResult(ctx, failures)
+
+	cancel()
+	close(p.stopped)
+	waitGroup.Wait()
+	p.closeChannels()
+
+	return result
+}
+
+func (p *Pipeline) beginRun() bool {
+	p.runningMu.Lock()
+	defer p.runningMu.Unlock()
+
+	if p.running {
+		return false
+	}
+
+	p.running = true
+
+	return true
+}
+
+func (p *Pipeline) startHandlers(
+	ctx context.Context,
+	handlers []handler,
+	failures chan<- error,
+	waitGroup *sync.WaitGroup,
+) {
 	for _, handlerFunc := range handlers {
 		waitGroup.Add(1)
 
-		go func(work handler) {
-			defer waitGroup.Done()
-
-			if err := work(runCtx); err != nil {
-				select {
-				case failures <- err:
-				default:
-				}
-			}
-		}(handlerFunc)
+		go runHandler(ctx, handlerFunc, failures, waitGroup)
 	}
+}
 
-	var result error
+func runHandler(
+	ctx context.Context,
+	handlerFunc handler,
+	failures chan<- error,
+	waitGroup *sync.WaitGroup,
+) {
+	defer waitGroup.Done()
 
+	if err := handlerFunc(ctx); err != nil {
+		select {
+		case failures <- err:
+		default:
+		}
+	}
+}
+
+func (p *Pipeline) awaitResult(ctx context.Context, failures <-chan error) error {
 	select {
 	case <-ctx.Done():
-		result = nil
-	case result = <-failures:
+		return nil
+	case err := <-failures:
+		return err
 	}
+}
 
-	cancel()
+func (p *Pipeline) closeChannels() {
+	p.sendMu.Lock()
+	defer p.sendMu.Unlock()
 
-	p.lifecycleMu.Lock()
-	close(p.stopped)
-	p.lifecycleMu.Unlock()
-
-	waitGroup.Wait()
-
-	p.lifecycleMu.Lock()
+	p.lifecycleMu.RLock()
+	defer p.lifecycleMu.RUnlock()
 
 	for _, channel := range p.channels {
 		close(channel)
 	}
-
-	p.lifecycleMu.Unlock()
-
-	return result
 }

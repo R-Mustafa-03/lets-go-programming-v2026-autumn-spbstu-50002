@@ -20,6 +20,7 @@ type Pipeline struct {
 	handlers   []handler
 
 	lifecycleMu sync.RWMutex
+	sendMu      sync.RWMutex
 	runningMu   sync.Mutex
 	running     bool
 	stopped     chan struct{}
@@ -33,7 +34,12 @@ func New(size int) *Pipeline {
 	return &Pipeline{
 		bufferSize: size,
 		channels:   make(map[string]chan string),
-		stopped:    make(chan struct{}),
+		handlers:   nil,
+		lifecycleMu: sync.RWMutex{},
+		sendMu:      sync.RWMutex{},
+		runningMu:   sync.Mutex{},
+		running:     false,
+		stopped:     make(chan struct{}),
 	}
 }
 

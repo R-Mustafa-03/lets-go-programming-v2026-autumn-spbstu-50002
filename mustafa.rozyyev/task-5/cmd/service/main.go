@@ -9,7 +9,9 @@ import (
 )
 
 func main() {
-	pipeline := conveyer.New(4)
+	const channelBufferSize = 4
+
+	pipeline := conveyer.New(channelBufferSize)
 
 	pipeline.RegisterDecorator(handlers.PrefixDecoratorFunc, "input", "decorated")
 
