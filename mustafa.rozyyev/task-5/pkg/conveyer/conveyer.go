@@ -32,9 +32,9 @@ func New(size int) *Pipeline {
 	}
 
 	return &Pipeline{
-		bufferSize: size,
-		channels:   make(map[string]chan string),
-		handlers:   nil,
+		bufferSize:  size,
+		channels:    make(map[string]chan string),
+		handlers:    nil,
 		lifecycleMu: sync.RWMutex{},
 		sendMu:      sync.RWMutex{},
 		runningMu:   sync.Mutex{},
