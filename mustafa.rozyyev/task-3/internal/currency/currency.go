@@ -1,15 +1,29 @@
 package currency
 
 import (
-	"fmt"
 	"strconv"
 	"strings"
 )
 
+type CurrencyValue float64
+
+func (value *CurrencyValue) UnmarshalText(text []byte) error {
+	valueText := strings.ReplaceAll(strings.TrimSpace(string(text)), ",", ".")
+
+	parsed, err := strconv.ParseFloat(valueText, 64)
+	if err != nil {
+		return err
+	}
+
+	*value = CurrencyValue(parsed)
+
+	return nil
+}
+
 type XMLRate struct {
-	NumCode  int    `xml:"NumCode"`
-	CharCode string `xml:"CharCode"`
-	Value    string `xml:"Value"`
+	NumCode  int           `xml:"NumCode"`
+	CharCode string        `xml:"CharCode"`
+	Value    CurrencyValue `xml:"Value"`
 }
 
 type Rate struct {
@@ -23,17 +37,11 @@ func Convert(source []XMLRate) ([]Rate, error) {
 
 	for _, item := range source {
 		charCode := strings.TrimSpace(item.CharCode)
-		valueText := strings.ReplaceAll(strings.TrimSpace(item.Value), ",", ".")
-
-		value, err := strconv.ParseFloat(valueText, 64)
-		if err != nil {
-			return nil, fmt.Errorf("parse value for currency %s: %w", charCode, err)
-		}
 
 		rates = append(rates, Rate{
 			NumCode:  item.NumCode,
 			CharCode: charCode,
-			Value:    value,
+			Value:    float64(item.Value),
 		})
 	}
 
