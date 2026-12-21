@@ -14,6 +14,7 @@ func (p *Pipeline) Run(ctx context.Context) error {
 	defer cancel()
 
 	failures := make(chan error, 1)
+
 	var waitGroup sync.WaitGroup
 
 	p.lifecycleMu.RLock()
