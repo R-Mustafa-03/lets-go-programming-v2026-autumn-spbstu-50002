@@ -20,6 +20,10 @@ func New(wifi WiFiHandle) WiFiService {
 }
 
 func (service WiFiService) GetAddresses() ([]net.HardwareAddr, error) {
+	if service.WiFi == nil {
+		return nil, fmt.Errorf("getting interfaces: wifi handle is nil")
+	}
+
 	interfaces, err := service.WiFi.Interfaces()
 	if err != nil {
 		return nil, fmt.Errorf("getting interfaces: %w", err)
@@ -28,13 +32,19 @@ func (service WiFiService) GetAddresses() ([]net.HardwareAddr, error) {
 	addrs := make([]net.HardwareAddr, 0, len(interfaces))
 
 	for _, iface := range interfaces {
-		addrs = append(addrs, iface.HardwareAddr)
+		if iface != nil {
+			addrs = append(addrs, iface.HardwareAddr)
+		}
 	}
 
 	return addrs, nil
 }
 
 func (service WiFiService) GetNames() ([]string, error) {
+	if service.WiFi == nil {
+		return nil, fmt.Errorf("getting interfaces: wifi handle is nil")
+	}
+
 	interfaces, err := service.WiFi.Interfaces()
 	if err != nil {
 		return nil, fmt.Errorf("getting interfaces: %w", err)
@@ -43,7 +53,9 @@ func (service WiFiService) GetNames() ([]string, error) {
 	names := make([]string, 0, len(interfaces))
 
 	for _, iface := range interfaces {
-		names = append(names, iface.Name)
+		if iface != nil {
+			names = append(names, iface.Name)
+		}
 	}
 
 	return names, nil

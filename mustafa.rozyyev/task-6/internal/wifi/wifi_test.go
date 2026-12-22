@@ -13,6 +13,17 @@ import (
 var errNetworkUnavailable = errors.New("network unavailable")
 
 func TestGetAddresses(t *testing.T) {
+	t.Run("returns nil handle error", func(t *testing.T) {
+		t.Parallel()
+
+		service := servicewifi.New(nil)
+
+		addresses, err := service.GetAddresses()
+
+		require.ErrorContains(t, err, "wifi handle is nil")
+		require.Nil(t, addresses)
+	})
+
 	t.Run("returns addresses", func(t *testing.T) {
 		t.Parallel()
 
@@ -29,6 +40,19 @@ func TestGetAddresses(t *testing.T) {
 
 		require.NoError(t, err)
 		require.Equal(t, []net.HardwareAddr{first, second}, addresses)
+	})
+
+	t.Run("skips nil interfaces", func(t *testing.T) {
+		t.Parallel()
+
+		handle := NewWiFiHandle(t)
+		handle.EXPECT().Interfaces().Return([]*wifi.Interface{nil}, nil).Once()
+
+		service := servicewifi.New(handle)
+		addresses, err := service.GetAddresses()
+
+		require.NoError(t, err)
+		require.Empty(t, addresses)
 	})
 
 	t.Run("returns empty results", func(t *testing.T) {
@@ -60,6 +84,17 @@ func TestGetAddresses(t *testing.T) {
 }
 
 func TestGetNames(t *testing.T) {
+	t.Run("returns nil handle error", func(t *testing.T) {
+		t.Parallel()
+
+		service := servicewifi.New(nil)
+
+		names, err := service.GetNames()
+
+		require.ErrorContains(t, err, "wifi handle is nil")
+		require.Nil(t, names)
+	})
+
 	t.Run("returns interface names", func(t *testing.T) {
 		t.Parallel()
 
@@ -74,6 +109,19 @@ func TestGetNames(t *testing.T) {
 
 		require.NoError(t, err)
 		require.Equal(t, []string{"wlan0", "wlan1"}, names)
+	})
+
+	t.Run("skips nil interfaces", func(t *testing.T) {
+		t.Parallel()
+
+		handle := NewWiFiHandle(t)
+		handle.EXPECT().Interfaces().Return([]*wifi.Interface{nil}, nil).Once()
+
+		service := servicewifi.New(handle)
+		names, err := service.GetNames()
+
+		require.NoError(t, err)
+		require.Empty(t, names)
 	})
 
 	t.Run("returns empty results", func(t *testing.T) {

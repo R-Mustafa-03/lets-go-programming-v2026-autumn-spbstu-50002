@@ -20,9 +20,16 @@ func New(db Database) DBService {
 func (service DBService) GetNames() ([]string, error) {
 	query := "SELECT name FROM users"
 
+	if service.DB == nil {
+		return nil, fmt.Errorf("db query: database is nil")
+	}
+
 	rows, err := service.DB.Query(query)
 	if err != nil {
 		return nil, fmt.Errorf("db query: %w", err)
+	}
+	if rows == nil {
+		return nil, fmt.Errorf("db query: rows are nil")
 	}
 	defer rows.Close()
 
@@ -48,9 +55,16 @@ func (service DBService) GetNames() ([]string, error) {
 func (service DBService) GetUniqueNames() ([]string, error) {
 	query := "SELECT DISTINCT name FROM users"
 
+	if service.DB == nil {
+		return nil, fmt.Errorf("db query: database is nil")
+	}
+
 	rows, err := service.DB.Query(query)
 	if err != nil {
 		return nil, fmt.Errorf("db query: %w", err)
+	}
+	if rows == nil {
+		return nil, fmt.Errorf("db query: rows are nil")
 	}
 	defer rows.Close()
 
