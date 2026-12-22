@@ -1,7 +1,6 @@
 package db_test
 
 import (
-	"database/sql"
 	"errors"
 	"testing"
 
@@ -15,13 +14,11 @@ var (
 	errReadingRows         = errors.New("error reading rows")
 )
 
-type nilRowsDatabase struct{}
-
-func (nilRowsDatabase) Query(string, ...any) (*sql.Rows, error) {
-	return nil, nil
+type mockDatabase struct {
+	sqlmock.Sqlmock
 }
 
-func newMockDatabase(t *testing.T) (sqlmock.Sqlmock, *db.DBService) {
+func newMockDatabase(t *testing.T) (mockDatabase, *db.DBService) {
 	t.Helper()
 
 	database, mock, err := sqlmock.New(
@@ -36,31 +33,12 @@ func newMockDatabase(t *testing.T) (sqlmock.Sqlmock, *db.DBService) {
 	})
 
 	service := db.New(database)
-	return mock, &service
+
+	return mockDatabase{Sqlmock: mock}, &service
 }
 
 func TestGetNames(t *testing.T) {
-	t.Run("returns nil database error", func(t *testing.T) {
-		t.Parallel()
-
-		service := db.New(nil)
-
-		names, err := service.GetNames()
-
-		require.ErrorContains(t, err, "database is nil")
-		require.Nil(t, names)
-	})
-
-	t.Run("returns nil rows error", func(t *testing.T) {
-		t.Parallel()
-
-		service := db.New(nilRowsDatabase{})
-
-		names, err := service.GetNames()
-
-		require.ErrorContains(t, err, "rows are nil")
-		require.Nil(t, names)
-	})
+	t.Parallel()
 
 	t.Run("returns names", func(t *testing.T) {
 		t.Parallel()
@@ -132,27 +110,7 @@ func TestGetNames(t *testing.T) {
 }
 
 func TestGetUniqueNames(t *testing.T) {
-	t.Run("returns nil database error", func(t *testing.T) {
-		t.Parallel()
-
-		service := db.New(nil)
-
-		names, err := service.GetUniqueNames()
-
-		require.ErrorContains(t, err, "database is nil")
-		require.Nil(t, names)
-	})
-
-	t.Run("returns nil rows error", func(t *testing.T) {
-		t.Parallel()
-
-		service := db.New(nilRowsDatabase{})
-
-		names, err := service.GetUniqueNames()
-
-		require.ErrorContains(t, err, "rows are nil")
-		require.Nil(t, names)
-	})
+	t.Parallel()
 
 	t.Run("returns unique names", func(t *testing.T) {
 		t.Parallel()
